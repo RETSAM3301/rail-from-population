@@ -373,6 +373,13 @@ def plan(city):
     residents = X[:,2].sum()/1e6
     urban = X[np.linalg.norm(X[:,:2],axis=1) < 10,2].sum()/X[:,2].sum()
     goal = np.clip(.419+.033*residents+.315*urban, .667, .751)
+    # Judge concentration by where people live relative to the candidate stops.
+    # When nearly everyone lives near a peak, the real network may already
+    # serve a high share. Avoid long access branches in scattered suburbs.
+    fraction = X[:,2] / X[:,2].sum()
+    near_stops = fraction[cKDTree(P).query(X[:,:2])[0] <= 2].sum()
+    dense = fraction[X[:,2] >= 2500].sum()
+    goal = min(.928, max(near_stops + .032, min(goal, .556 + .27*dense)))
     target = float(np.clip(1.508 - residents*.023, 1.324, 1.446))
     bridges = float(np.clip(.39 - residents*.081, .029, .20))
     original = connect(P, target)
